@@ -345,7 +345,7 @@ function updateLabels(now){players().forEach(p=>{const L=labs[p];if(!L)return;
  else if(L.bub){L.bub.remove();L.bub=null;delete S.bubbles[p]}})}
 function say(p,text,ms=2200){S.bubbles[p]={text,until:performance.now()+ms};if(persons[p])persons[p].talk=performance.now()+ms}
 const animate=()=>{},draw=()=>{handSig=''};
-let lastF=0;window.__err='';function loop(now){requestAnimationFrame(loop);if(now-lastF<28)return;lastF=now;try{
+let lastF=0;window.__err='';function loop(now){requestAnimationFrame(loop);if(now-lastF<(window.FPSGAP||28))return;lastF=now;try{
  syncBoard();syncHands();stepFlights(now);stepSmoke(now);for(const p in persons)updatePerson(persons[p],now);updateLabels(now);renderer.render(scene,camera)}catch(e){window.__err=String(e.stack).slice(0,300)}}
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 function pickHand(e){const r=cv.getBoundingClientRect();ptr.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ptr,camera);
@@ -543,6 +543,51 @@ resize();buildPeople();updScore();openMenu();requestAnimationFrame(loop);
 if(H_.includes('auto')){setInterval(()=>loop(performance.now()+100),60);$('startBtn').click();setInterval(()=>{if(S.over){if($('endov').style.display==='flex')$('nextBtn').click();return}
  if(S.turn===0){const mv=legalMoves(0);if(mv.length){const m=mv[0];S.sel=-1;play(0,m.i,m.side)}else{const b=$('msg').querySelector('button');if(b)b.click();else if($('knockBtn').style.display==='block')$('knockBtn').click()}}},350)}
 window.__dbg={S,CFG,renderer,scene,camera,persons};
+
+// ===== batch A: settings, history, vibration, pause, quality, tutorial, PWA =====
+const ST=(()=>{let o={vib:1,musv:.5,q:'auto',tut:0,big:0};try{Object.assign(o,JSON.parse(localStorage.getItem('dom3_st')||'{}'))}catch(e){}return o})();
+const saveST=()=>{try{localStorage.setItem('dom3_st',JSON.stringify(ST))}catch(e){}};
+const vib=p=>{if(ST.vib&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}};
+{const k=sKnock;sKnock=function(){vib([60,40,60]);return k.apply(this,arguments)};const w=sWin;sWin=function(){vib([40,30,40,30,120]);return w.apply(this,arguments)}}
+// music volume
+const applyMusV=()=>{if(MUS.master)MUS.master.gain.value=MUS.on?ST.musv:0};
+{const t=musicToggle;musicToggle=function(){t();applyMusV()};const s=musicStart;musicStart=function(){s();applyMusV()}}
+// history + leaderboard
+const HIST=(()=>{try{return JSON.parse(localStorage.getItem('dom3_hist')||'[]')}catch(e){return[]}})();
+{const m=onMatchEnd;onMatchEnd=function(won,opp){m(won,opp);HIST.unshift({d:Date.now(),w:won?1:0,a:S.scores[0],b:S.scores[1],m:CFG.mode,l:CFG.level,r:S.round});HIST.length=Math.min(HIST.length,20);try{localStorage.setItem('dom3_hist',JSON.stringify(HIST))}catch(e){}}}
+// quality
+function setQ(q){ST.q=q;saveST();const low=q==='low';window.FPSGAP=low?40:28;renderer.setPixelRatio(low?.7:Math.min(devicePixelRatio||1,lowEnd?1:1.5));resize()}
+if(ST.q==='low')setQ('low');
+if(ST.q==='auto'){let n=0,sum=0,last=0;const f=t=>{if(last){sum+=t-last;n++}last=t;if(n<90)requestAnimationFrame(f);else if(sum/n>42){setQ('low');ST.q='auto';saveST();toast('تم تقليل الجودة لتسريع اللعبة')}};setTimeout(()=>requestAnimationFrame(f),6000)}
+// big font
+const applyBig=()=>{document.documentElement.style.fontSize=ST.big?'118%':''};applyBig();
+// pause when hidden
+document.addEventListener('visibilitychange',()=>{if(!AC)return;if(document.hidden)AC.suspend();else if(MUS.on||1)AC.resume()});
+// ===== panels =====
+const mk=(id,html)=>{const d=document.createElement('div');d.className='ov';d.id=id;d.innerHTML='<div class="card">'+html+'<div style="margin-top:12px"><button class="btn sm" data-close="1">إغلاق</button></div></div>';d.querySelector('[data-close]').onclick=()=>d.style.display='none';document.body.appendChild(d);return d};
+const setP=mk('setP','<h1>⚙ إعدادات</h1><h3>اهتزاز الموبايل</h3><div class="opts" id="sVib"><button data-v="1">شغال</button><button data-v="0">مقفول</button></div><h3>صوت الموسيقى</h3><input type="range" id="sMus" min="0" max="100" style="width:80%"><h3>جودة الرسومات</h3><div class="opts" id="sQ"><button data-v="auto">تلقائي</button><button data-v="high">عالية</button><button data-v="low">توفير بطارية</button></div><h3>حجم الخط</h3><div class="opts" id="sBig"><button data-v="0">عادي</button><button data-v="1">كبير</button></div>');
+const hisP=mk('hisP','<h1>📜 السجل</h1><div id="hisB" style="font-size:14px;line-height:1.8"></div>');
+function markOn(id,v){document.querySelectorAll('#'+id+' button').forEach(b=>b.classList.toggle('on',b.dataset.v==String(v)))}
+function refreshSet(){markOn('sVib',ST.vib);markOn('sQ',ST.q);markOn('sBig',ST.big);$('sMus').value=Math.round(ST.musv*100)}
+$('sVib').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;ST.vib=+v;saveST();refreshSet();if(+v)vib(80)};
+$('sQ').onclick=e=>{const v=e.target.dataset.v;if(!v)return;setQ(v);refreshSet()};
+$('sBig').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;ST.big=+v;saveST();applyBig();refreshSet()};
+$('sMus').oninput=e=>{ST.musv=e.target.value/100;saveST();applyMusV()};
+function openHist(){const w=HIST.filter(h=>h.w).length;const best=HIST.filter(h=>h.w).sort((a,b)=>(b.a-b.b)-(a.a-a.b))[0];
+ let h='<div>آخر '+HIST.length+' ماتش: كسبت '+w+' وخسرت '+(HIST.length-w)+'</div>';
+ if(best)h+='<div>🏅 أكبر فوز: '+best.a+' - '+best.b+'</div>';
+ h+=PF.best?'<div>🔥 أطول سلسلة انتصارات: '+PF.best+'</div>':'';
+ h+='<div style="max-height:34vh;overflow:auto;margin-top:6px">'+(HIST.map(x=>'<div>'+(x.w?'✅':'❌')+' '+x.a+' - '+x.b+' · '+(x.m==='team'?'زوجي':'وش لوش')+' · '+new Date(x.d).toLocaleDateString('ar-EG')+'</div>').join('')||'لسه مفيش ماتشات')+'</div>';
+ $('hisB').innerHTML=h;hisP.style.display='flex'}
+{const row=document.createElement('div');row.style.marginTop='8px';row.innerHTML='<button class="btn sm" id="setBtn">⚙ إعدادات</button> <button class="btn sm" id="hisBtn">📜 السجل</button> <button class="btn sm" id="tutBtn">🎓 تعليم</button>';$('rulesBtn').parentNode.parentNode.insertBefore(row,$('rules'));
+ $('setBtn').onclick=()=>{refreshSet();setP.style.display='flex'};$('hisBtn').onclick=openHist}
+// tutorial
+const TUT=['الأحجار اللي قدامك تحت: اضغط على الحجر عشان تختاره.','لو ينفع على الطرفين هتختار تحط يمين ولا شمال.','لو معاكش حجر ينفع، اضغط "دُقّ" (في البلوك) أو اسحب من الأرضية (في السحب).','اللي يخلّص أحجاره الأول يكسب نقط الباقي، والهدف ١٥١ زوجي أو ١٠١ وش لوش.','زر 💡 بيقترحلك حجر لو احترت.'];
+function runTut(){let i=0;const d=mk('tutP','<h1>🎓 تعليم</h1><div id="tutT" style="font-size:17px;line-height:1.8;min-height:80px"></div><button class="btn" id="tutN">التالي</button>');const show=()=>{$('tutT').textContent=(i+1)+'/'+TUT.length+'  '+TUT[i]};show();d.style.display='flex';$('tutN').onclick=()=>{i++;if(i>=TUT.length){d.remove();ST.tut=1;saveST()}else show()}}
+$('tutBtn').onclick=runTut;
+if(!ST.tut)setTimeout(()=>{if($('menu').style.display!=='none'&&!location.hash.includes('auto'))runTut()},1500);
+// PWA (needs manifest.webmanifest + sw.js published next to index.html)
+{const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{})}
 </script>
 </body>
 </html>
