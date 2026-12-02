@@ -294,8 +294,8 @@ function makePerson(p){
  // photo face overlay if provided
  if(FACE[key]){feat.visible=false;const geo=new THREE.PlaneGeometry(.8,.96,10,12);const pa=geo.attributes.position;
   for(let i=0;i<pa.count;i++){const x=pa.getX(i),y=pa.getY(i);const q=1-Math.pow(x/.74,2)-Math.pow(y/.86,2);pa.setZ(i,Math.sqrt(Math.max(0,q))*.5+.025)}geo.computeVertexNormals();
-  const ac_=document.createElement('canvas');ac_.width=ac_.height=64;const x=ac_.getContext('2d');const gr=x.createRadialGradient(32,32,12,32,32,32);gr.addColorStop(0,'#fff');gr.addColorStop(.75,'#fff');gr.addColorStop(1,'#000');x.fillStyle=gr;x.fillRect(0,0,64,64);
-  const mt=new THREE.MeshStandardMaterial({map:FACE[key],alphaMap:new THREE.CanvasTexture(ac_),transparent:true,roughness:.7,emissive:0xffffff,emissiveMap:FACE[key],emissiveIntensity:.6});const fm=new THREE.Mesh(geo,mt);fm.position.set(0,-.02,0);head.add(fm)}
+  const ac_=document.createElement('canvas');ac_.width=ac_.height=64;const x=ac_.getContext('2d');const gr=x.createRadialGradient(32,32,12,32,32,32);gr.addColorStop(0,'#fff');gr.addColorStop(.5,'#fff');gr.addColorStop(1,'#000');x.fillStyle=gr;x.fillRect(0,0,64,64);
+  const mt=new THREE.MeshStandardMaterial({map:FACE[key],alphaMap:new THREE.CanvasTexture(ac_),transparent:true,roughness:.7,color:0xf3e6d6,emissive:0xffe2c0,emissiveMap:FACE[key],emissiveIntensity:.32});const fm=new THREE.Mesh(geo,mt);fm.position.set(0,-.02,0);head.add(fm);fmatOf[key]=mt}
  // arms
  const armL=[1,-1].map(s=>({s,up:lim(0,0,.2,sl),lo:lim(0,0,.17,sl),hand:new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),skin)}));
  armL.forEach(a=>{g.add(a.up,a.lo,a.hand);a.hand.castShadow=true});
@@ -304,14 +304,16 @@ function makePerson(p){
 function emote(p,k,ms=1800){const P=persons[p];if(!P)return;P.exp={k,until:performance.now()+ms}}
 function reach(p,tgtWorld,rackW){const P=persons[p];if(!P)return;P.reach={t0:performance.now(),dur:900,tgt:tgtWorld,rack:rackW}}
 const SEATPOS={1:[8.0,0,0],2:[0,0,-6.35],3:[-8.0,0,0]},SEATROT={1:-Math.PI/2,2:0,3:Math.PI/2};
+const fmatOf={},FACEX={};
 function buildPeople(){
  for(const p in persons){scene.remove(persons[p].g)}for(const p in persons)delete persons[p];
  players().filter(p=>p!==0).forEach(p=>{const P=makePerson(p);P.g.rotation.order='YXZ';P.g.position.set(...SEATPOS[p]);P.g.scale.setScalar(1.1);P.g.rotation.y=SEATROT[p];scene.add(P.g);persons[p]=P});
  buildLabels()}
+['p1','p2','p3'].forEach(k=>['happy','angry','shock','think'].forEach(x=>TL.load('assets/'+k+'_'+x+'.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.6,.72);t.offset.set(.2,.12);(FACEX[k]=FACEX[k]||{})[x]=t},undefined,()=>{})));
 ['p1','p2','p3'].forEach((k,i)=>{TL.load('assets/'+k+'.jpg',t=>{t.colorSpace=THREE.SRGBColorSpace;t.repeat.set(.6,.72);t.offset.set(.2,.12);FACE[i+1]=t;if(Object.keys(persons).length)buildPeople()},undefined,()=>{})});
 const tmpV=new THREE.Vector3();
 function updatePerson(P,now){const t=now/1000;
- const e=P.exp.k;const act=now<P.exp.until?e:'neutral';
+ const e=P.exp.k;const act=now<P.exp.until?e:'neutral';{const fx=FACEX['p'+P.key],fmt=fmatOf[P.key];if(fmt&&fx){const w=act==='happy'?'happy':act==='angry'?'angry':act==='shock'?'shock':act==='think'?'think':null;const tx=(w&&fx[w])||FACE[P.key];if(tx&&fmt.map!==tx){fmt.map=tx;fmt.emissiveMap=tx;fmt.needsUpdate=true}}}
  P.g.position.y=Math.sin(t*1.6+P.seed)*.015;
  const myTurn=!S.over&&S.turn===P.seat;const lean=(myTurn?.5:0)+(act==='happy'?-.8:0)+(act==='angry'?.9:0)+(act==='shock'?-.9:0)+(act==='smug'?-.4:0);P.leanC=(P.leanC||0)+(lean-(P.leanC||0))*.08;P.g.rotation.x=P.leanC*.06+Math.sin(t*1.1+P.seed)*.01;
  P.g.rotation.z=act==='happy'?Math.sin(t*6)*.025:act==='angry'?Math.sin(t*14)*.012:0;
@@ -360,7 +362,7 @@ function meme(p,kind){const now=performance.now();if(now<memeBusy)return;const k
  const done=()=>{box.remove();memeBusy=0};
  v.onerror=()=>{memeMiss[base]=1;done()};v.onended=done;
  document.body.appendChild(box);memeBusy=now+3200;
- v.play().then(()=>{try{const a=new Audio(base+'.mp3');a.volume=.8;a.onerror=()=>{};a.play().catch(()=>{})}catch(e){}}).catch(done);setTimeout(done,3600)}
+ v.play().then(()=>{try{const a=new Audio(base+'.mp3');a.volume=.8;a.onerror=()=>{const b=new Audio('assets/'+key+'_laugh.mp3');b.volume=.8;b.play().catch(()=>{})};a.play().catch(()=>{})}catch(e){}}).catch(done);setTimeout(done,3600)}
 /* ---------- game logic ---------- */
 function allTiles(){const a=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)a.push([i,j]);return a}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
