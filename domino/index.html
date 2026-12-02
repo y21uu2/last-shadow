@@ -29,7 +29,7 @@ html,body{margin:0;height:100%;background:#120a05;font-family:Tahoma,"Noto Naskh
 #rules{text-align:right;font-size:13px;line-height:1.7;color:#e9d9bb;display:none}
 .lab{position:fixed;transform:translate(-50%,-50%);font-size:12px;font-weight:bold;background:rgba(20,10,4,.8);color:#ffe9b8;border:1.5px solid #8a6a30;border-radius:9px;padding:2px 8px;pointer-events:none;z-index:2;white-space:nowrap}
 .lab.turn{border-color:#ffd04a;box-shadow:0 0 12px #ffd04a;color:#fff}
-.bub{position:fixed;transform:translate(-50%,-100%);background:#fffbe8;color:#2a1606;border:1.5px solid #8a6a30;border-radius:12px;padding:4px 10px;font-size:14px;font-weight:bold;pointer-events:none;z-index:3;max-width:46vw;text-align:center}
+.meme{position:fixed;transform:translate(-50%,-50%);width:min(30vh,150px);z-index:4;pointer-events:none;text-align:center;color:#fff;font-weight:bold;font-size:12px;text-shadow:0 1px 3px #000}.meme video{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid #e8c36a;box-shadow:0 4px 14px #000a;background:#222}.bub{position:fixed;transform:translate(-50%,-100%);background:#fffbe8;color:#2a1606;border:1.5px solid #8a6a30;border-radius:12px;padding:4px 10px;font-size:14px;font-weight:bold;pointer-events:none;z-index:3;max-width:46vw;text-align:center}
 #hintBtn{position:fixed;left:6px;bottom:100px;z-index:4}#knockBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:34%;z-index:5;display:none;font-size:20px;padding:12px 28px}#toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:linear-gradient(#e7bd6a,#b98530);color:#2a1606;font-weight:bold;border-radius:14px;padding:8px 16px;z-index:12;display:none;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.5)}#ach{text-align:right;font-size:12px;line-height:1.7;color:#c9b08a}#ach .on{color:#ffd77a}
 #enter{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 40%,#5a3a1c,#120a05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}#enter h1{color:#ffd77a;font-size:34px;margin:0}#enter .btn{font-size:22px;padding:14px 34px}#musBtn{pointer-events:auto}
 #rot{position:fixed;inset:auto 0 40% 0;text-align:center;font-size:15px;background:rgba(20,10,4,.85);padding:8px;display:none;z-index:7}
@@ -349,6 +349,18 @@ const ray=new THREE.Raycaster(),ptr=new THREE.Vector2();
 function pickHand(e){const r=cv.getBoundingClientRect();ptr.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ptr,camera);
  const h=ray.intersectObjects(humanMeshes,false);return h.length?h[0].object.userData.idx:-1}
 function seatCenter(p){return handWorld(p,0,1)}
+
+// meme video popups (assets/{key}_{kind}.mp4, optional assets/{key}_{kind}.mp3); silent fallback if missing
+const MKEY={'أنت':'player','عم سيد':'sayed','الأستاذ حسام':'hossam','حودة':'hoda'};
+let memeBusy=0;const memeMiss={};
+function meme(p,kind){const now=performance.now();if(now<memeBusy)return;const key=MKEY[nameOf(p)];if(!key)return;const base='assets/'+key+'_'+kind;if(memeMiss[base])return;
+ const box=document.createElement('div');box.className='meme';box.style.left=p===1?'14%':p===3?'86%':'50%';box.style.top=p===0?'62%':'30%';
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=base+'.mp4';
+ const cap=document.createElement('div');cap.textContent=nameOf(p);box.append(v,cap);
+ const done=()=>{box.remove();memeBusy=0};
+ v.onerror=()=>{memeMiss[base]=1;done()};v.onended=done;
+ document.body.appendChild(box);memeBusy=now+3200;
+ v.play().then(()=>{try{const a=new Audio(base+'.mp3');a.volume=.8;a.onerror=()=>{};a.play().catch(()=>{})}catch(e){}}).catch(done);setTimeout(done,3600)}
 /* ---------- game logic ---------- */
 function allTiles(){const a=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)a.push([i,j]);return a}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -379,7 +391,7 @@ function play(p,i,side){
  if(S.hands[p].length===0){endRound('out',p);return}
  S.turn=nextP(p);setTimeout(turnStart,220)}
 function doPass(p){
- S.passes++;S.passedOn[p].push(S.chain.le,S.chain.re);sKnock();emote(p,'shock',1400);say(p,p===0?'دق!':pick(LINES.knock),1600);
+ S.passes++;S.passedOn[p].push(S.chain.le,S.chain.re);sKnock();emote(p,'shock',1400);if(p!==0)meme(p,'shock');say(p,p===0?'دق!':pick(LINES.knock),1600);
  if(S.passes>=players().length){setTimeout(()=>endRound('block',p),900);return}
  S.turn=nextP(p);setTimeout(turnStart,900*SPD())}
 function drawFromYard(p){const t=S.yard.pop();S.hands[p].push(t);if(p===0)sortHand(S.hands[0]);sClick(.5);animate(300);return t}
@@ -442,8 +454,8 @@ function endRound(kind,p){
  const fin=S.scores[0]>=CFG.target||S.scores[1]>=CFG.target;if(fin)clearSave();else saveGame();
  if(fin){const w=S.scores[0]>=S.scores[1]?0:1;title=w===0?'🏆 كسبت الماتش! الشاي عليهم':'خسرت الماتش… الشاي عليك ☕';onMatchEnd(w===0,S.scores[1-w])}
  // reactions
- if(win>=0&&win!==0){say(win,pick(LINES[kind==='block'?'block':'win']),2600)}
- if(winT===1&&teamOf(0)===0){const l=pl.filter(q=>teamOf(q)===0&&q!==0)[0];if(l!==undefined)say(l,pick(LINES.lose),2600)}
+ if(win>=0&&win!==0){say(win,pick(LINES[kind==='block'?'block':'win']),2600);meme(win,'win')}
+ if(winT===1&&teamOf(0)===0){const l=pl.filter(q=>teamOf(q)===0&&q!==0)[0];if(l!==undefined){say(l,pick(LINES.lose),2600);meme(l,'angry')}}
  if(winT===0)sWin();
  updScore();draw();
  setTimeout(()=>{$('endT').textContent=title;$('endD').innerHTML=det;$('nextBtn').textContent=fin?'ماتش جديد':'الجولة الجاية';$('nextBtn').onclick=()=>{$('endov').style.display='none';if(fin){S.scores=[0,0];S.firstRound=true;S.lastOut=-1;S.round=0;openMenu()}else startRound()};$('endov').style.display='flex'},1800)}
@@ -474,7 +486,7 @@ cv.addEventListener('pointerdown',e=>{ac();if(S.over||S.turn!==0)return;const hi
  if(mv.length===1){play(0,hit,mv[0].side);return}
  if(S.chain.le===S.chain.re){play(0,hit,'R');return}
  S.sel=hit;askSide(hit)});
-EMO.forEach(([e,t])=>{const b=document.createElement('button');b.textContent=e;b.title=t;b.onclick=()=>{ac();say(0,e+' '+t,1800);const q=pick(players().filter(x=>x!==0));if(Math.random()<.7)setTimeout(()=>{say(q,pick(LINES.reply[e]),2000);emote(q,'happy',1500)},700)};$('emo').appendChild(b)});
+EMO.forEach(([e,t])=>{const b=document.createElement('button');b.textContent=e;b.title=t;b.onclick=()=>{ac();say(0,e+' '+t,1800);const q=pick(players().filter(x=>x!==0));if(Math.random()<.7)setTimeout(()=>{say(q,pick(LINES.reply[e]),2000);emote(q,'happy',1500);meme(q,'laugh')},700)};$('emo').appendChild(b)});
 function opt(id,key,parse){[...$(id).children].forEach(b=>{b.onclick=()=>{CFG[key]=parse(b.dataset.v);sync();save()}})}
 opt('oMode','mode',v=>v);opt('oVar','variant',v=>v);opt('oLevel','level',v=>+v);opt('oSpeed','speed',v=>+v);opt('oQuick','quick',v=>+v);
 function sync(){[['oMode','mode'],['oVar','variant'],['oLevel','level'],['oSpeed','speed'],['oQuick','quick']].forEach(([id,k])=>{[...$(id).children].forEach(b=>b.classList.toggle('on',String(CFG[k])===b.dataset.v))})}
