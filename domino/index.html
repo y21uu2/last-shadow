@@ -765,7 +765,13 @@ setInterval(()=>{if(ST.cafe&&MUS.started&&AC)cafeTV()},3000);
  $('sName').onclick=()=>{const n=prompt('اكتب اسمك (لحد 14 حرف)',ST.pname||'');if(n==null)return;ST.pname=n;saveST();applyName();buildPeople();updScore();toast('اتغير الاسم: '+NAMES[0])};
  const rs=refreshSet;refreshSet=function(){rs();$('sSfx').value=Math.round(ST.sfxv*100);markOn('sRhy',ST.rhy);markOn('sCafe',ST.cafe);markOn('sTts',ST.tts)}}
 
-window.__dbg2={clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
+
+// ===== C2b: meme triggers for think / player reactions =====
+{const o=turnStart;turnStart=function(){o();if(!PZ.on&&!S.over&&S.turn!==0&&Math.random()<.3)meme(S.turn,'think')}}
+{const o=doPass;doPass=function(p,...r){if(p===0&&!PZ.on)meme(0,'shock');return o(p,...r)}}
+{const o=onRound;onRound=function(k,w,x,y){if(w===0&&!PZ.on&&!CFG.train)setTimeout(()=>meme(0,'win'),700);o(k,w,x,y)}}
+$('hintBtn').addEventListener('click',()=>{if(!S.over&&S.turn===0&&!PZ.on)meme(0,'think')});
+window.__dbg2={meme:(p,k)=>meme(p,k),clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
 </script>
 </body>
 </html>
