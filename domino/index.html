@@ -86,12 +86,13 @@ let PID=0;
 /* ---------- audio ---------- */
 let AC=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
+let _sfx=null;function sfxOut(a){if(!_sfx){_sfx=a.createGain();_sfx.gain.value=(window.SFXV==null?1:window.SFXV);_sfx.connect(a.destination)}return _sfx}
 function sClick(v=1){const a=ac();if(!a)return;const t=a.currentTime;
  const n=a.createBuffer(1,a.sampleRate*0.05,a.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);
- const s=a.createBufferSource();s.buffer=n;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=.8;const g=a.createGain();g.gain.value=.9*v;s.connect(f);f.connect(g);g.connect(a.destination);s.start(t);
- const o=a.createOscillator(),g2=a.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(70,t+.09);g2.gain.setValueAtTime(.7*v,t);g2.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g2);g2.connect(a.destination);o.start(t);o.stop(t+.13)}
-function sKnock(){const a=ac();if(!a)return;[0,.17].forEach(dt=>{const t=a.currentTime+dt,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(55,t+.1);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.15)})}
-function sWin(){const a=ac();if(!a)return;[523,659,784,1047].forEach((fr,i)=>{const t=a.currentTime+i*.12,o=a.createOscillator(),g=a.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+.32)})}
+ const s=a.createBufferSource();s.buffer=n;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=.8;const g=a.createGain();g.gain.value=.9*v;s.connect(f);f.connect(g);g.connect(sfxOut(a));s.start(t);
+ const o=a.createOscillator(),g2=a.createGain();o.frequency.setValueAtTime(190,t);o.frequency.exponentialRampToValueAtTime(70,t+.09);g2.gain.setValueAtTime(.7*v,t);g2.gain.exponentialRampToValueAtTime(.001,t+.12);o.connect(g2);g2.connect(sfxOut(a));o.start(t);o.stop(t+.13)}
+function sKnock(){const a=ac();if(!a)return;[0,.17].forEach(dt=>{const t=a.currentTime+dt,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(120,t);o.frequency.exponentialRampToValueAtTime(55,t+.1);g.gain.setValueAtTime(.8,t);g.gain.exponentialRampToValueAtTime(.001,t+.14);o.connect(g);g.connect(sfxOut(a));o.start(t);o.stop(t+.15)})}
+function sWin(){const a=ac();if(!a)return;[523,659,784,1047].forEach((fr,i)=>{const t=a.currentTime+i*.12,o=a.createOscillator(),g=a.createGain();o.frequency.value=fr;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(sfxOut(a));o.start(t);o.stop(t+.32)})}
 function sShuffle(){for(let i=0;i<6;i++)setTimeout(()=>sClick(.35),i*70)}
 
 /* ---------- generated oud/qanun/ney music (no recordings) + cafe ambience ---------- */
@@ -355,7 +356,7 @@ function seatCenter(p){return handWorld(p,0,1)}
 // meme video popups (assets/{key}_{kind}.mp4, optional assets/{key}_{kind}.mp3); silent fallback if missing
 const MKEY={'أنت':'player','عم سيد':'sayed','الأستاذ حسام':'hossam','حودة':'hoda'};
 let memeBusy=0;const memeMiss={};
-function meme(p,kind){const now=performance.now();if(now<memeBusy)return;const key=MKEY[nameOf(p)];if(!key)return;const base='assets/'+key+'_'+kind;if(memeMiss[base])return;
+function meme(p,kind){const now=performance.now();if(now<memeBusy)return;const key=MKEY[p===0?'أنت':nameOf(p)];if(!key)return;const base='assets/'+key+'_'+kind;if(memeMiss[base])return;
  const box=document.createElement('div');box.className='meme';box.style.left=p===1?'14%':p===3?'86%':'50%';box.style.top=p===0?'62%':'30%';
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=base+'.mp4';
  const cap=document.createElement('div');cap.textContent=nameOf(p);box.append(v,cap);
@@ -735,7 +736,36 @@ $('pzN').onclick=()=>startPuzzle(PZ.i+1);$('pzRe').onclick=()=>startPuzzle(PZ.i)
  $('ruBtn').onclick=()=>{refreshRules();ruleP.style.display='flex'};$('dayBtn').onclick=startDaily;$('pzBtn').onclick=pzList}
 $('rules').innerHTML+='<br><b>أنماط جديدة:</b><br>• فردي ضد ٣: كل واحد لنفسه، اللي يخلّص ياخد نقط أحجار التلاتة.<br>• الكبّاسة: لو خلّصت بحجر دوبل النقط ×٢ (تتفعل من القواعد).<br>• قفل بالنقط: الماتش يتقفل بعد عدد جولات والأعلى نقط يكسب.<br>• التدريب: بيكشف أحجار الخصوم ويسمحلك بالتراجع.<br>• أسطى: بيعدّ الأحجار اللي نزلت ويستنتج اللي الخصم دقّ عليه.';
 
-window.__dbg2={play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
+
+// ===== batch C2 (partial): 11 rename, 16 speech, 17 cafe sounds, 18 rhythms, 19 sfx volume, 20 applause =====
+Object.assign(ST,{sfxv:ST.sfxv==null?1:ST.sfxv,rhy:ST.rhy||'maq',tts:ST.tts||0,pname:ST.pname||'',cafe:ST.cafe==null?1:ST.cafe});
+const RHY={maq:['D','T','_','T','D','_','T','_'],saidi:['D','D','T','_','D','_','T','_'],shaabi:['D','_','_','D','_','T','_','_']};
+const applyRhy=()=>{MAQ.splice(0,8,...(RHY[ST.rhy]||RHY.maq))};applyRhy();
+const applySfx=()=>{window.SFXV=ST.sfxv;if(typeof _sfx!=='undefined'&&_sfx)_sfx.gain.value=ST.sfxv};applySfx();
+const applyName=()=>{NAMES[0]=(ST.pname||'').trim().slice(0,14)||'أنت'};applyName();
+function clap(){const a=ac();if(!a||ST.sfxv<=0)return;const t0=a.currentTime;
+ for(let i=0;i<26;i++){const t=t0+Math.random()*1.8+i*.03*(i>14?2:0);const b=a.createBuffer(1,a.sampleRate*.06,a.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=(Math.random()*2-1)*Math.pow(1-k/d.length,4);
+  const s=a.createBufferSource();s.buffer=b;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=1800+Math.random()*2200;f.Q.value=.7;const g=a.createGain();g.gain.value=.25+Math.random()*.25;s.connect(f);f.connect(g);g.connect(sfxOut(a));s.start(t)}}
+{const o=onRound;onRound=function(k,w,x,y){if(w===0&&!PZ.on&&!CFG.train)setTimeout(clap,500);o(k,w,x,y)}}
+// 17: cafe ambience: waiter calls + distant TV murmur
+function cafeTV(){const a=AC;if(!a||cafeTV.on||!MUS.master)return;cafeTV.on=1;const n=a.createBuffer(1,a.sampleRate*2,a.sampleRate),d=n.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+ const s=a.createBufferSource();s.buffer=n;s.loop=true;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=1.2;const g=a.createGain();g.gain.value=.012;const l=a.createOscillator(),lg=a.createGain();l.frequency.value=3.1;lg.gain.value=.008;l.connect(lg);lg.connect(g.gain);s.connect(f);f.connect(g);g.connect(sfxOut(a));s.start();l.start()}
+const WAITER=['شاي بالنعناع!','واحد قهوة مظبوط!','ينسون للأستاذ!','اتنين شيشة تفاح!','سحلب يا أسطى!'];
+function speak(text){if(!ST.tts||!window.speechSynthesis)return;try{const v=speechSynthesis.getVoices().find(x=>/^ar/i.test(x.lang));if(!v)return;const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+setInterval(()=>{if(!ST.cafe||S.over||!MUS.started||document.hidden)return;if(Math.random()<.4){const w=pick(WAITER);const d=document.createElement('div');d.className='bub';d.textContent='🧑‍🍳 '+w;d.style.left='18%';d.style.top='26%';$('labs').appendChild(d);setTimeout(()=>d.remove(),2800);speak(w)}},25000);
+setInterval(()=>{if(ST.cafe&&MUS.started&&AC)cafeTV()},3000);
+{const o=say;say=function(p,t,ms){o(p,t,ms);if(p!==0)speak(t)}}
+// settings controls
+{const row=document.createElement('div');row.innerHTML='<h3>صوت المؤثرات</h3><input type="range" id="sSfx" min="0" max="100" style="width:80%"><h3>إيقاع الموسيقى</h3><div class="opts" id="sRhy"><button data-v="maq">مقسوم</button><button data-v="saidi">صعيدي</button><button data-v="shaabi">شعبي</button></div><h3>أجواء القهوة (نادل وتلفزيون بعيد)</h3><div class="opts" id="sCafe"><button data-v="1">شغالة</button><button data-v="0">مقفولة</button></div><h3>صوت كلام الشخصيات (لو الموبايل فيه صوت عربي)</h3><div class="opts" id="sTts"><button data-v="0">مقفول</button><button data-v="1">شغال</button></div><h3>اسمك</h3><button class="btn sm" id="sName">✏ غيّر اسمي</button>';
+ const c=setP.querySelector('.card');c.insertBefore(row,c.lastElementChild);
+ $('sSfx').oninput=e=>{ST.sfxv=e.target.value/100;saveST();applySfx()};
+ $('sRhy').onclick=e=>{const v=e.target.dataset.v;if(!v)return;ST.rhy=v;saveST();applyRhy();markOn('sRhy',v)};
+ $('sCafe').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;ST.cafe=+v;saveST();markOn('sCafe',v)};
+ $('sTts').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;ST.tts=+v;saveST();markOn('sTts',v)};
+ $('sName').onclick=()=>{const n=prompt('اكتب اسمك (لحد 14 حرف)',ST.pname||'');if(n==null)return;ST.pname=n;saveST();applyName();buildPeople();updScore();toast('اتغير الاسم: '+NAMES[0])};
+ const rs=refreshSet;refreshSet=function(){rs();$('sSfx').value=Math.round(ST.sfxv*100);markOn('sRhy',ST.rhy);markOn('sCafe',ST.cafe);markOn('sTts',ST.tts)}}
+
+window.__dbg2={clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
 </script>
 </body>
 </html>
