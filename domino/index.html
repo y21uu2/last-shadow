@@ -80,7 +80,10 @@ const players=()=>CFG.mode==='duel'?[0,2]:[0,1,2,3];
 const nextP=p=>{const l=players();return l[(l.indexOf(p)+1)%l.length]};
 const teamOf=p=>CFG.mode==='team'?p%2:(CFG.mode==='solo'?p:(p===0?0:1));
 const pips=t=>t[0]+t[1];
-const nameOf=p=>p===2&&CFG.mode==='duel'?'عم سيد':NAMES[p];
+const ROST=(()=>{let o={1:1,2:2,3:3,d:1};try{Object.assign(o,JSON.parse(localStorage.getItem('dom3_rost')||'{}'))}catch(e){}return o})();
+const NAMES_K={1:'عم سيد',2:'الأستاذ حسام',3:'حودة',4:'العمدة',5:'الكابتن',6:'الدكتور'};
+const keyOf=p=>p===0?0:(CFG.mode==='duel'?ROST.d:ROST[p]);
+const nameOf=p=>p===0?NAMES[0]:NAMES_K[keyOf(p)];
 let PID=0;
 
 /* ---------- audio ---------- */
@@ -260,13 +263,16 @@ function stepFlights(now){flights=flights.filter(f=>{const q=Math.min(1,(now-f.t
 const CHAR={
  1:{skin:0xb98a63,shirt:0xe9e3cf,cap:'taqiya',hair:0x999999,must:0x8a8a8a,sleeve:0xe9e3cf,beard:true},
  2:{skin:0xc39c76,shirt:0x2f3e5a,cap:null,hair:0x141414,must:0,sleeve:0x2f3e5a,glasses:true},
- 3:{skin:0xa97a52,shirt:0x7a1f1f,cap:'cap',hair:0x1a1410,must:0x1a1410,sleeve:0x7a1f1f}};
+ 3:{skin:0xa97a52,shirt:0x7a1f1f,cap:'cap',hair:0x1a1410,must:0x1a1410,sleeve:0x7a1f1f},
+ 4:{skin:0xb48760,shirt:0x6b5a3c,cap:'taqiya',hair:0x777777,must:0x3a3a3a,sleeve:0x6b5a3c,beard:false},
+ 5:{skin:0xc09068,shirt:0x1f4d8a,cap:'cap',hair:0x151515,must:0,sleeve:0x1f4d8a},
+ 6:{skin:0xd0a47c,shirt:0xf0f0ee,cap:null,hair:0x2a1c12,must:0,sleeve:0xf0f0ee,glasses:true}};
 const FACE={};
 const persons={};
 const lim=(a,b,r,mat)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,10),mat);m.castShadow=true;m.userData={a,b};return m};
 function placeLimb(m,a,b){const d=b.clone().sub(a),l=d.length();m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,l,1);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize())}
 function makePerson(p){
- const key=(p===2&&CFG.mode==='duel')?1:p,c=CHAR[key];const g=new THREE.Group();
+ const key=keyOf(p),c=CHAR[key];const g=new THREE.Group();
  const skin=new THREE.MeshStandardMaterial({color:c.skin,roughness:.55}),cloth=new THREE.MeshStandardMaterial({color:c.shirt,roughness:.85}),sl=new THREE.MeshStandardMaterial({color:c.sleeve,roughness:.85});
  const add=(m,x,y,z)=>{m.position.set(x,y,z);m.castShadow=true;g.add(m);return m};
  // chair
@@ -354,7 +360,7 @@ function pickHand(e){const r=cv.getBoundingClientRect();ptr.set(((e.clientX-r.le
 function seatCenter(p){return handWorld(p,0,1)}
 
 // meme video popups (assets/{key}_{kind}.mp4, optional assets/{key}_{kind}.mp3); silent fallback if missing
-const MKEY={'أنت':'player','عم سيد':'sayed','الأستاذ حسام':'hossam','حودة':'hoda'};
+const MKEY={'أنت':'player','عم سيد':'sayed','الأستاذ حسام':'hossam','حودة':'hoda','العمدة':'omda','الكابتن':'captain','الدكتور':'doctor'};
 let memeBusy=0;const memeMiss={};
 function meme(p,kind){const now=performance.now();if(now<memeBusy)return;const key=MKEY[p===0?'أنت':nameOf(p)];if(!key)return;const base='assets/'+key+'_'+kind;if(memeMiss[base])return;
  const box=document.createElement('div');box.className='meme';box.style.left=p===1?'14%':p===3?'86%':'50%';box.style.top=p===0?'62%':'30%';
@@ -771,7 +777,51 @@ setInterval(()=>{if(ST.cafe&&MUS.started&&AC)cafeTV()},3000);
 {const o=doPass;doPass=function(p,...r){if(p===0&&!PZ.on)meme(0,'shock');return o(p,...r)}}
 {const o=onRound;onRound=function(k,w,x,y){if(w===0&&!PZ.on&&!CFG.train)setTimeout(()=>meme(0,'win'),700);o(k,w,x,y)}}
 $('hintBtn').addEventListener('click',()=>{if(!S.over&&S.turn===0&&!PZ.on)meme(0,'think')});
-window.__dbg2={meme:(p,k)=>meme(p,k),clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
+
+// ===== batch C3: 12 new characters, 13 opponent picker, 14 personalities, 15 more lines =====
+const PERS={1:'هادي',2:'مغرور',3:'عصبي',4:'مغرور',5:'عصبي',6:'هادي'};
+const persOf=p=>PERS[keyOf(p)]||'هادي';
+const MORE={
+ double:['دبل يا أبو الدبل!','نزلته وأنا مرتاح','الدبل ده تأمين على الجولة','دبلين في إيد واحدة ده حظ'],
+ knock:['دق يا معلم ومحدش يزعل','ولا حجر ينفع هنا','عدّيها المرة دي','فاضي من النوع ده'],
+ big:['ريّحت إيدي من الوزن التقيل','تخلصت من حمل كبير','حجر بعشرة ونص كده!','ده نقط كتير راحت'],
+ win:['خلصت والشاي على اللي خسر','دومينو يا أصدقاء','كسبتكم ببساطة','الليلة دي ليلتي'],
+ lose:['ماشي، بس الجولة الجاية مفيش رحمة','حظ بس والله','كنت هكسب لو الحجر الفلاني جه','ولا يهمك، لسه بدري'],
+ block:['قفلت اللعبة بدري','الحجر خلص من السوق','قفلة مظبوطة بحساب','قفلتها بحسبة مش بحظ'],
+ idle:['احنا مستنيين يا معلم','كباية الشاي بردت من استنّاك','الدور عليك يا باشا','يلا قبل ما الفجر يأذّن'],
+ last:['باقي حجر واحد يا رجالة!','حجر واحد وأخلّص!','احترسوا، أنا قرّبت','آخر حجر في إيدي'],
+ start:['يلا نبدأ على بركة الله','هاتوا الشاي وابدأوا','الليلة هتبقى حامية','بسم الله، وزّعنا'],
+ hint:['اللي بيطلب تلميح لسه بيتعلم','التلميح ده ببلاش النهارده','فكّر لوحدك يا بطل'],
+ praise:['لعبة حلوة والله','إيدك حلوة النهارده','ده حجر معلّمين','عاش يا فنان'],
+ tease:['إيه ده؟ بتفكر في إيه؟','حاسب، أنا شايف حجارك','لسه بتتعلم يا بطل','عيني عليك يا معلم'],
+ tea:['هات شاي بالنعناع يا عم','الشاي بتاعي خلص','الجو حلو والقعدة أحلى','القهوة دي مفيش زيها']
+};
+for(const k in MORE){LINES[k]=(LINES[k]||[]).concat(MORE[k])}
+const LINE_COUNT=(()=>{let n=0;for(const k in LINES){if(Array.isArray(LINES[k]))n+=LINES[k].length;else for(const j in LINES[k])n+=LINES[k][j].length}return n})();
+const PCOLOR={'هادي':t=>t,'مغرور':t=>'أنا قلتلكم… '+t,'عصبي':t=>t.replace(/[.!؟]*$/,'')+'!!'};
+{const o=say;say=function(p,t,ms){if(p!==0&&p!=null&&persons[p]&&Math.random()<.45&&persOf(p)!=='هادي'&&t.length<28)t=PCOLOR[persOf(p)](t);o(p,t,ms)}}
+// persona behaviour: thinking time and body language
+const AIW={};
+{const o=aiTurn;aiTurn=function(p){const d={'هادي':500,'مغرور':150,'عصبي':-1}[persOf(p)];if(d>0&&!AIW[p]){AIW[p]=1;setTimeout(()=>{AIW[p]=0;o(p)},d*SPD());return}o(p)}}
+{const o=play;play=function(p,i,side){const t=S.hands[p]&&S.hands[p][i];const r=o(p,i,side);
+ if(p!==0&&!PZ.on){const pr=persOf(p);if(pr==='مغرور'&&Math.random()<.35)emote(p,'smug',1600);if(pr==='عصبي'&&t&&t[0]===t[1])emote(p,'happy',1200);
+  if(S.hands[p].length===1&&Math.random()<.7)say(p,pick(LINES.last),2200)}return r}}
+{const o=doPass;doPass=function(p,...r){if(p!==0&&persOf(p)==='عصبي')emote(p,'angry',1800);return o(p,...r)}}
+{const o=startRound;startRound=function(){o();if(!PZ.on){const q=players().filter(x=>x!==0);if(q.length&&Math.random()<.7)setTimeout(()=>say(pick(q),pick(LINES.start),2200),900)}}}
+{const o=buildLabels;buildLabels=function(){o();players().forEach(p=>{if(p!==0&&labs[p])labs[p].el.textContent+=' · '+persOf(p)})}}
+$('hintBtn').addEventListener('click',()=>{if(!S.over&&S.turn===0&&!PZ.on&&Math.random()<.4){const q=pick(players().filter(x=>x!==0));if(q!=null)say(q,pick(LINES.hint),2000)}});
+// 13: opponent picker
+const CH_OPTS=[[1,'عم سيد'],[2,'حسام'],[3,'حودة'],[4,'العمدة'],[5,'الكابتن'],[6,'الدكتور']];
+const oppP=mk('oppP','<h1>👥 الخصوم</h1><div class="small">اختار مين يقعد معاك. كل واحد ليه طبع (هادي / مغرور / عصبي).</div><div id="oppB"></div>');
+function oppRender(){const duel=CFG.mode==='duel';const seats=duel?[['d','الخصم (وش لوش)']]:[[2,'شريكك (قدامك)'],[1,'اللي على يمينك'],[3,'اللي على شمالك']];
+ $('oppB').innerHTML=seats.map(([s,l])=>`<h3>${l}</h3><div class="opts" data-seat="${s}">`+CH_OPTS.map(([k,n])=>`<button data-k="${k}" class="${ROST[s]===k?'on':''}">${n} · ${PERS[k]}</button>`).join('')+'</div>').join('');oppP.style.display='flex'}
+$('oppB').onclick=e=>{const k=+e.target.dataset.k;const seat=e.target.parentNode.dataset.seat;if(!k)return;const sk=seat==='d'?'d':+seat;
+ if(sk!=='d'){for(const s of [1,2,3]){if(s!==sk&&ROST[s]===k)ROST[s]=ROST[sk]}}
+ ROST[sk]=k;try{localStorage.setItem('dom3_rost',JSON.stringify(ROST))}catch(err){}oppRender();buildPeople()};
+{const b=document.createElement('button');b.className='btn sm';b.id='oppBtn';b.textContent='👥 الخصوم';$('ruBtn').after(' ',b);b.onclick=oppRender}
+$('rules').innerHTML+='<br>• الخصوم: عم سيد، حسام، حودة، العمدة، الكابتن، الدكتور، وليهم طباع بتغيّر الكلام وسرعة التفكير وحركتهم.';
+
+window.__dbg2={lines:()=>LINE_COUNT,meme:(p,k)=>meme(p,k),clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
 </script>
 </body>
 </html>
