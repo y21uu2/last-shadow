@@ -61,7 +61,7 @@ html,body{margin:0;height:100%;background:#120a05;font-family:Tahoma,"Noto Naskh
 <script type="module">
 import * as THREE from 'three';
 const $=id=>document.getElementById(id);
-const CFG={mode:'team',variant:'block',target:151,level:2,speed:1,quick:0};const SPD=()=>CFG.speed||1;
+const CFG={mode:'team',variant:'block',target:151,level:2,speed:1,quick:0,lock:5};const SPD=()=>CFG.speed||1;
 const S={hands:[[],[],[],[]],yard:[],chain:null,turn:0,starter:0,passes:0,over:true,round:0,scores:[0,0],passedOn:[[],[],[],[]],bubbles:{},sel:-1,hint:-1,firstRound:true,lastOut:-1,seen:[]};
 const NAMES=['أنت','عم سيد','الأستاذ حسام','حودة'];
 const EMO=[['🤌','اهدا'],['😂','ضحكتني'],['🔥','يا وحش'],['☕','هات شاي'],['🤦','إيه ده!'],['👏','عاش']];
@@ -382,6 +382,7 @@ function allTiles(){const a=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)a.push(
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function sortHand(h){h.sort((x,y)=>pips(y)-pips(x)||y[0]-x[0])}
 function deal(){
+ if(!S.round)S.lockAdd=0;
  const t=shuffle(allTiles());S.hands=[[],[],[],[]];for(const id in pieceMesh){boardGroup.remove(pieceMesh[id]);delete pieceMesh[id]}S.yard=[];S.chain=null;S.passes=0;S.passedOn=[[],[],[],[]];S.seen=[];S.sel=-1;
  const pl=players();const per=CFG.mode!=='duel'?(CFG.variant==='draw'?5:7):7;
  pl.forEach(p=>{S.hands[p]=t.splice(0,per)});S.yard=t;sortHand(S.hands[0]);sShuffle()}
@@ -467,7 +468,10 @@ function endRound(kind,p){
  det+=`<div style="margin-top:8px">${kind==='out'?'ضرب':'قفلة'}: ${winT<0?'—':(winT===0?'نحن':'هم')} +${pts}${kind==='out'&&kab()>1?' (كباسة ×٢ 🔥)':''}</div>`;
  const lbl=CFG.mode==='team'?['نحن','هم']:['أنت','الخصم'];
  det+=`<div style="color:#ffd77a;font-size:20px;margin-top:6px">${lbl[0]} ${S.scores[0]} ـ ${S.scores[1]} ${lbl[1]}</div>`;
- const fin=S.scores[0]>=CFG.target||S.scores[1]>=CFG.target||(CFG.lock&&S.round>=CFG.lock);if(fin)clearSave();else saveGame();
+ const tgt=S.scores[0]>=CFG.target||S.scores[1]>=CFG.target;let fin=tgt||!!(CFG.lock&&S.round>=CFG.lock+(S.lockAdd||0));
+ if(fin&&!tgt&&S.scores[0]===S.scores[1]){fin=false;S.lockAdd=(S.lockAdd||0)+1;det+='<div style="color:#ffd77a;margin-top:6px">تعادل في القفل: جولة زيادة</div>'}
+ else if(fin&&!tgt)det+='<div style="color:#c9b08a;margin-top:6px">قفل بعد '+CFG.lock+' جولات — الأعلى نقط</div>';
+ if(fin)clearSave();else saveGame();
  if(fin){const w=S.scores[0]>=S.scores[1]?0:1;title=w===0?'🏆 كسبت الماتش! الشاي عليهم':'خسرت الماتش… الشاي عليك ☕';onMatchEnd(w===0,S.scores[1-w])}
  // reactions
  if(win>=0&&win!==0){say(win,pick(LINES[kind==='block'?'block':'win']),2600);meme(win,'win')}
@@ -485,7 +489,7 @@ function startRound(){
  updScore();draw();
  showMsg(S.turn===0?'ابدأ أنت!':nameOf(S.turn)+' بيفتح',1200);
  setTimeout(turnStart,1300)}
-function updScore(){const lbl=CFG.mode==='team'?['نحن','هم']:['أنت','الخصم'];$('score').innerHTML=`${lbl[0]} <b>${S.scores[0]}</b> ـ <b>${S.scores[1]}</b> ${lbl[1]}<br><span style="font-size:11px;color:#c9b08a">لحد ${CFG.target} · جولة ${S.round+1}</span>`}
+function updScore(){const lbl=CFG.mode==='team'?['نحن','هم']:['أنت','الخصم'];$('score').innerHTML=`${lbl[0]} <b>${S.scores[0]}</b> ـ <b>${S.scores[1]}</b> ${lbl[1]}<br><span style="font-size:11px;color:#c9b08a">لحد ${CFG.target} · جولة ${Math.min(S.round+1,CFG.lock||999)}${CFG.lock?'/'+CFG.lock:''}</span>`}
 
 /* ---------- UI ---------- */
 function showMsg(t,ms,keep){const m=$('msg');m.textContent=t;m.style.display='block';if(!keep&&ms)setTimeout(()=>{if(m.textContent===t)m.style.display='none'},ms);
@@ -672,7 +676,7 @@ function endRoundSolo(kind,p){
  if(win===0)sWin();else if(win>0){const l=pick(pl.filter(q=>q!==0&&q!==win));if(l!==undefined){say(l,pick(LINES.lose),2600);meme(l,'angry')}}
  updScore();draw();
  setTimeout(()=>{$('endT').textContent=title;$('endD').innerHTML=det;$('nextBtn').textContent=fin?'ماتش جديد':'الجولة الجاية';$('nextBtn').onclick=()=>{$('endov').style.display='none';if(fin){S.scores=[0,0];S.firstRound=true;S.lastOut=-1;S.round=0;openMenu()}else startRound()};$('endov').style.display='flex'},1800)}
-{const o=updScore;updScore=function(){if(CFG.mode==='solo'){while(S.scores.length<4)S.scores.push(0);$('score').innerHTML=players().map(q=>nameOf(q)+' <b>'+S.scores[q]+'</b>').join(' · ')+`<br><span style="font-size:11px;color:#c9b08a">لحد ${CFG.target} · جولة ${S.round+1}${CFG.lock?' · قفل بعد '+CFG.lock:''}</span>`;return}o();if(CFG.lock||CFG.train){$('score').lastChild.textContent+=(CFG.lock?' · قفل بعد '+CFG.lock+' جولات':'')+(CFG.train?' · تدريب':'')}}}
+{const o=updScore;updScore=function(){if(CFG.mode==='solo'){while(S.scores.length<4)S.scores.push(0);$('score').innerHTML=players().map(q=>nameOf(q)+' <b>'+S.scores[q]+'</b>').join(' · ')+`<br><span style="font-size:11px;color:#c9b08a">لحد ${CFG.target} · جولة ${Math.min(S.round+1,CFG.lock||999)}${CFG.lock?'/'+CFG.lock:''}</span>`;return}o();if(CFG.lock||CFG.train){$('score').lastChild.textContent+=(CFG.train?' · تدريب':'')}}}
 {const o=endRound;endRound=function(k,p){if(PZ.on)return pzEnd(k,p);if(CFG.mode==='solo')return endRoundSolo(k,p);return o(k,p)}}
 {const b=document.createElement('button');b.dataset.v='solo';b.textContent='فردي ضد ٣ · ١٠١';b.onclick=()=>{CFG.mode='solo';sync();save()};$('oMode').appendChild(b)}
 {const b=document.createElement('button');b.dataset.v='4';b.textContent='أسطى 🧠';b.onclick=()=>{CFG.level=4;sync();save()};$('oLevel').appendChild(b)}
@@ -1039,6 +1043,9 @@ document.addEventListener('visibilitychange',()=>{
  if(PAUSE_PEND){const f=PAUSE_PEND;PAUSE_PEND=null;toast('رجعت: اللعبة كانت واقفة');setTimeout(f,400)}});
 {const o=turnStart;turnStart=function(){if(document.hidden){PAUSE_PEND=o;return}o()}}
 {const o=aiTurn;aiTurn=function(p){if(document.hidden){PAUSE_PEND=()=>o(p);return}o(p)}}
+
+// rules panel: refresh the active marks each time it opens
+{const b=document.getElementById('rulesBtn');if(b){const o=b.onclick;b.onclick=function(e){if(o)o.call(this,e);try{refreshRules()}catch(err){}}}}
 window.__c5={st:()=>ST,tmr:()=>document.getElementById('tmrBox')};
 window.__dbg2={lines:()=>LINE_COUNT,meme:(p,k)=>meme(p,k),clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
 </script>
