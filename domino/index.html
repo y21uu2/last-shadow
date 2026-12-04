@@ -896,6 +896,135 @@ function envLoop(now){requestAnimationFrame(envLoop);const t=now/1000;
  if(Math.abs(camera.fov-f)>.01){camera.fov=f;camera.updateProjectionMatrix()}}
 requestAnimationFrame(envLoop);
 
+
+// ===== batch C5: interface & meta (34,36,39,41,42,44-50) =====
+ST.timer=ST.timer||0;ST.strip=ST.strip==null?1:ST.strip;
+const dkey=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const CO=(()=>{let o={n:0,last:'',streak:0,owned:['gold'],theme:'gold',dbl:0};try{Object.assign(o,JSON.parse(localStorage.getItem('dom3_co')||'{}'))}catch(e){}return o})();
+const saveCO=()=>{try{localStorage.setItem('dom3_co',JSON.stringify(CO))}catch(e){}};
+const RH=(()=>{try{return JSON.parse(localStorage.getItem('dom3_rh')||'[]')}catch(e){return[]}})();
+const RP={on:false,cur:null,last:null};
+const HOT={sw:false,L:0,first:true,turnNo:0,shown:-1};
+const isHot=()=>!!(CFG.hot&&CFG.mode==='duel'&&!PZ.on&&!DAILY.on&&!RP.on);
+// 36/49: UI themes + store
+const THEMES={gold:['ذهبي',0,'#e7bd6a','#b98530','#c9a15a','#6d4a14','#2a1606','#2b1a0e'],green:['أخضر',50,'#7fd08a','#2f8f4a','#5fb36f','#1b5a2d','#06210e','#10281a'],blue:['أزرق',80,'#8cc4f2','#2f6fb5','#5d9ad6','#1b3f6e','#06182e','#0f1e30'],red:['أحمر',80,'#f29a8c','#b5392f','#d66a5d','#6e231b','#2e0a06','#301412'],purple:['بنفسجي',120,'#c9a2ee','#6e3fb5','#9a6fd6','#3d1b6e','#1a062e','#1d1030']};
+const themeCss=document.createElement('style');document.head.appendChild(themeCss);
+function applyUITheme(){const t=THEMES[CO.theme]||THEMES.gold;themeCss.textContent=`.btn{background:linear-gradient(${t[2]},${t[3]})!important;box-shadow:0 3px 0 ${t[5]}!important;color:${t[6]}!important}.btn:active{box-shadow:0 1px 0 ${t[5]}!important}.card{background:${t[7]}!important;border-color:${t[4]}!important}#score{border-color:${t[4]}!important}.card h1{color:${t[2]}!important}.opts button.on{background:${t[3]}!important;border-color:${t[2]}!important;color:${t[6]}!important}`}
+applyUITheme();
+const ACH2={dbl25:'👑 ملك الدوبل (٢٥ دبل)',dbl100:'🏰 إمبراطور الدوبل (١٠٠ دبل)',win10:'🎖️ عشر ماتشات كسبانة',streak5:'🔥 خمس انتصارات ورا بعض',rich:'💰 رجل أعمال (٥٠٠ عملة)',daily7:'📆 أسبوع مواظبة'};Object.assign(ACH,ACH2);
+const TITLES=[['dbl100','إمبراطور الدوبل'],['dbl25','ملك الدوبل'],['rich','رجل الأعمال'],['streak5','النار'],['win10','الأسطى الكبير'],['block_win','سيد القفلة']];
+const myTitle=()=>{const t=TITLES.find(([k])=>PF.ach[k]);return t?t[1]:'لاعب جديد'};
+{const o=play;play=function(p,i,side){const t=S.hands[p]&&S.hands[p][i]&&S.hands[p][i].slice();
+  if(!RP.on&&RP.cur&&t)RP.cur.log.push({p,t,side});
+  if(p===0&&t&&t[0]===t[1]&&!RP.on&&!PZ.on&&!CFG.train){CO.dbl++;saveCO();if(CO.dbl>=25)award('dbl25');if(CO.dbl>=100)award('dbl100')}
+  const r=o(p,i,side);if(isHot()){HOT.L=HOT.L===0?2:0;HOT.turnNo++}return r}}
+{const o=doPass;doPass=function(p,...r){if(!RP.on&&RP.cur)RP.cur.log.push({p,pass:1});const x=o(p,...r);if(isHot()){HOT.L=HOT.L===0?2:0;HOT.turnNo++}return x}}
+{const o=onMatchEnd;onMatchEnd=function(won,opp){o(won,opp);if(PZ.on||DAILY.on||CFG.train||RP.on)return;
+  RH.push({d:Date.now(),r:PF.rating,w:won?1:0});if(RH.length>40)RH.shift();try{localStorage.setItem('dom3_rh',JSON.stringify(RH))}catch(e){}
+  CO.n+=won?10:3;saveCO();if(won){if(PF.w>=10)award('win10');if(PF.streak>=5)award('streak5')}if(CO.n>=500)award('rich')}}
+// panels: progress chart (34), store (36/48/49/47)
+const chP=mk('chP','<h1>📈 تقدمك</h1><canvas id="chC" width="320" height="170" style="width:100%;background:#1a0f07;border-radius:10px"></canvas><div class="small" id="chT"></div>');
+function openChart(){const c=$('chC'),x=c.getContext('2d');x.clearRect(0,0,320,170);const d=RH.slice(-20);
+ if(d.length<2){x.fillStyle='#c9b08a';x.font='15px Tahoma';x.textAlign='center';x.fillText('العب ماتشين على الأقل عشان الرسم يظهر',160,90)}
+ else{const mn=Math.min(...d.map(e=>e.r))-10,mx=Math.max(...d.map(e=>e.r))+10;x.strokeStyle='#3a2a18';x.lineWidth=1;for(let i=0;i<5;i++){const y=15+i*35;x.beginPath();x.moveTo(30,y);x.lineTo(310,y);x.stroke();x.fillStyle='#8a7550';x.font='10px Tahoma';x.textAlign='right';x.fillText(Math.round(mx-(mx-mn)*i/4),26,y+3)}
+  const px=i=>30+i*(280/(d.length-1)),py=v=>15+(mx-v)/(mx-mn)*140;x.strokeStyle='#ffd77a';x.lineWidth=2.5;x.beginPath();d.forEach((e,i)=>i?x.lineTo(px(i),py(e.r)):x.moveTo(px(i),py(e.r)));x.stroke();
+  d.forEach((e,i)=>{x.fillStyle=e.w?'#6fdc7a':'#ef6b5b';x.beginPath();x.arc(px(i),py(e.r),4,0,7);x.fill()})}
+ $('chT').textContent='تقييمك الحالي '+PF.rating+' · '+rank()+' · لقبك: '+myTitle()+' · أخضر = فوز، أحمر = خسارة';chP.style.display='flex'}
+const stP=mk('stP','<h1>🏪 المتجر والمكافآت</h1><div id="stCoin" style="font-size:18px;color:#ffd77a"></div><button class="btn sm" id="stDaily" style="margin:6px 0">🎁 مكافأة اليوم</button><div id="stTitle" class="small"></div><h3>ثيمات الألوان</h3><div id="stList"></div>');
+function openStore(){const t=dkey(new Date());$('stCoin').textContent='🪙 '+CO.n+' عملة';$('stDaily').disabled=CO.last===t;$('stDaily').textContent=CO.last===t?'خدت مكافأة النهارده ✔':'🎁 مكافأة اليوم';
+ $('stTitle').textContent='لقبك: '+myTitle()+' · سلسلة الحضور '+CO.streak+' يوم';
+ $('stList').innerHTML=Object.keys(THEMES).map(k=>{const T=THEMES[k],own=CO.owned.includes(k),on=CO.theme===k;return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><span style="width:26px;height:26px;border-radius:8px;background:linear-gradient(${T[2]},${T[3]})"></span><span style="flex:1;text-align:right">${T[0]}</span><button class="btn sm" data-k="${k}">${on?'مفعّل ✔':own?'استخدم':'اشتري '+T[1]+' 🪙'}</button></div>`}).join('');stP.style.display='flex'}
+$('stDaily').onclick=()=>{const now=new Date(),t=dkey(now);if(CO.last===t)return;const y=dkey(new Date(now.getTime()-864e5));CO.streak=CO.last===y?CO.streak+1:1;const r=20+10*Math.min(CO.streak-1,6);CO.n+=r;CO.last=t;saveCO();if(CO.streak>=7)award('daily7');if(CO.n>=500)award('rich');toast('🎁 +'+r+' عملة · سلسلة '+CO.streak+' يوم');sWin();openStore()};
+$('stList').onclick=e=>{const k=e.target.dataset.k;if(!k)return;const T=THEMES[k];if(!CO.owned.includes(k)){if(CO.n<T[1]){toast('محتاج '+(T[1]-CO.n)+' عملة كمان');return}CO.n-=T[1];CO.owned.push(k)}CO.theme=k;saveCO();applyUITheme();openStore()};
+// 39: replay last round
+{const o=deal;deal=function(){o();RP.cur={init:S.hands.map(h=>h.map(t=>t.slice())),log:[],mode:CFG.mode,variant:CFG.variant,hot:isHot()}}}
+{const o=endRound;endRound=function(k,p){if(RP.on)return;if(RP.cur&&!PZ.on){RP.last=RP.cur;RP.cur=null}
+  if(isHot()){if(HOT.sw)hotSwap();if(k==='out')p=HOT.L}return o(k,p)}}
+const rpX=document.createElement('button');rpX.className='btn sm';rpX.textContent='⏹ خروج من الإعادة';rpX.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:12;display:none';document.body.appendChild(rpX);
+let rpTimer=0;
+function startReplay(){const R=RP.last;if(!R||!R.log.length){toast('مفيش جولة متسجلة لسه');return}if(R.variant==='draw'||R.hot){toast('الإعادة متاحة لجولات البلوك العادية بس');return}
+ $('menu').style.display='none';$('endov').style.display='none';if(!DAILY.prev)DAILY.prev=Object.assign({},CFG);clearTimeout(idleT);
+ RP.on=true;S.over=true;CFG.mode=R.mode;
+ for(const id in pieceMesh){boardGroup.remove(pieceMesh[id]);delete pieceMesh[id]}
+ S.hands=R.init.map(h=>h.map(t=>t.slice()));S.yard=[];S.chain=null;S.passes=0;S.passedOn=[[],[],[],[]];S.seen=[];S.sel=-1;S.hint=-1;S.firstRound=false;sortHand(S.hands[0]);buildPeople();handSig='';
+ $('knockBtn').style.display='none';$('msg').style.display='none';rpX.style.display='block';let i=0;toast('🔁 إعادة آخر جولة');
+ const step=()=>{if(!RP.on)return;if(i>=R.log.length){toast('انتهت الإعادة');return}const m=R.log[i++];
+  if(m.pass){S.passedOn[m.p].push(S.chain.le,S.chain.re);sKnock();emote(m.p,'shock',1200);say(m.p,m.p===0?'دق!':'دق…',1200)}
+  else{const idx=S.hands[m.p].findIndex(t=>t[0]===m.t[0]&&t[1]===m.t[1]);if(idx>=0)play(m.p,idx,m.side)}
+  rpTimer=setTimeout(step,1000)};
+ rpTimer=setTimeout(step,900)}
+rpX.onclick=()=>{RP.on=false;clearTimeout(rpTimer);rpX.style.display='none';openMenu()};
+{const o=turnStart;turnStart=function(){if(RP.on)return;o()}}
+// 45: two players, one phone
+const hotOv=document.createElement('div');hotOv.className='ov';hotOv.style.zIndex=40;hotOv.style.background='#0a0502';hotOv.innerHTML='<div class="card"><h1 id="hotT"></h1><div class="small">سلّم الموبايل للاعب ده وبعدين اضغط جاهز. الأحجار مخفية لحد ما تضغط.</div><div style="margin-top:12px"><button class="btn" id="hotGo">جاهز ✋</button></div></div>';document.body.appendChild(hotOv);
+function hotSwap(){const t=S.hands[0];S.hands[0]=S.hands[2];S.hands[2]=t;HOT.sw=!HOT.sw;sortHand(S.hands[0]);handSig=''}
+{const o=startRound;startRound=function(){HOT.sw=false;HOT.first=true;HOT.shown=-1;HOT.turnNo=0;o()}}
+{const o=turnStart;turnStart=function(){if(!isHot()||S.over)return o();
+  if(HOT.first){HOT.L=S.turn===2?2:0;HOT.first=false}
+  const need=HOT.L===2;if(HOT.sw!==need)hotSwap();S.turn=0;
+  if(HOT.shown!==HOT.turnNo){HOT.shown=HOT.turnNo;$('hotT').textContent='دور اللاعب '+(HOT.L===0?'١':'٢');hotOv.style.display='flex';$('hotGo').onclick=()=>{hotOv.style.display='none';if(!S.over)o()};return}
+  o()}}
+{const o=updScore;updScore=function(){if(isHot()){$('score').innerHTML=`لاعب١ <b>${S.scores[0]}</b> ـ <b>${S.scores[1]}</b> لاعب٢<br><span style="font-size:11px;color:#c9b08a">لحد ${CFG.target} · جولة ${S.round+1}</span>`;return}o()}}
+{const o=say;say=function(p,t,ms){if(isHot()&&p!==0&&p!=null)return;o(p,t,ms)}}
+{const o=buildLabels;buildLabels=function(){o();if(isHot()&&labs[2])labs[2].el.textContent='اللاعب ٢'}}
+// 41/42: turn timer + "your turn" alert
+const tmr=document.createElement('div');tmr.id='tmrBox';tmr.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(20,10,4,.8);border:1px solid #c9a15a;border-radius:10px;padding:2px 12px;font-size:16px;font-weight:bold;display:none;pointer-events:none';document.body.appendChild(tmr);
+let tSig='',tStart=0,tAlert=false;
+setInterval(()=>{const ovOpen=[...document.querySelectorAll('.ov')].some(e=>e.style.display==='flex');const mine=S.turn===0&&!S.over&&!RP.on&&!isHot()&&!ovOpen;
+ if(!mine){tmr.style.display='none';tSig='';return}
+ const sig=S.round+'|'+S.seen.length+'|'+S.hands[0].length+'|'+S.yard.length+'|'+HOT.turnNo;if(sig!==tSig){tSig=sig;tStart=performance.now();tAlert=false}
+ const el=(performance.now()-tStart)/1000;
+ if(ST.timer>0&&!PZ.on){const left=Math.max(0,Math.ceil(ST.timer-el));tmr.style.display='block';tmr.textContent='⏱ '+left;tmr.style.color=left<=5?'#ff6b5b':'#fff';
+  if(left<=0){tStart=performance.now();const mv=legalMoves(0);if(mv.length){const m=mv[Math.floor(Math.random()*mv.length)];toast('الوقت خلص: اتلعب حجر تلقائي');play(0,m.i,m.side)}else{const b=$('msg').querySelector('button');if(b)b.click();else if($('knockBtn').style.display==='block')$('knockBtn').click()}}}
+ else tmr.style.display='none';
+ if(!tAlert&&el>9&&!PZ.on){tAlert=true;toast('يا معلم دورك! ⏰');vib([120,60,120]);const a=ac();if(a){const t=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1175,t+.12);g.gain.setValueAtTime(.2,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g);g.connect(sfxOut(a));o.start(t);o.stop(t+.32)}}},250);
+// 44: invite a friend link
+async function inviteFriend(){const url=location.origin+location.pathname,text='تعالى العب دومينو القهوة معايا، لعبة دومينو مصرية 3D ببلاش:';
+ try{if(navigator.share){await navigator.share({title:'دومينو القهوة',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const full=text+' '+url;
+ try{await navigator.clipboard.writeText(full);toast('اتنسخ رابط الدعوة 📋');return}catch(e){}
+ invCard(full)}
+let invOv=null;
+function invCard(full){
+ if(!invOv){invOv=document.createElement('div');invOv.className='ov';invOv.innerHTML='<div class="card" style="max-width:520px"><h1>👥 ادعو صاحبك</h1><div class="small">ابعت اللينك ده لصاحبك:</div><input id="invIn" readonly style="width:100%;margin:8px 0;padding:10px;border-radius:10px;border:1px solid #c9a15a;background:#1a0f06;color:#ffe9c7;font-size:13px" /><div style="display:flex;gap:8px"><button class="btn sm" id="invCopy">📋 انسخ</button><button class="btn sm" id="invClose">تمام</button></div></div>';document.body.appendChild(invOv);
+  invOv.querySelector('#invClose').onclick=()=>{invOv.style.display='none'};
+  invOv.querySelector('#invCopy').onclick=()=>{const i=invOv.querySelector('#invIn');i.focus();i.select();i.setSelectionRange(0,9999);let ok=false;try{ok=document.execCommand('copy')}catch(e){};if(!ok)try{navigator.clipboard.writeText(i.value)}catch(e){};toast(ok?'اتنسخ رابط الدعوة 📋':'اللينك متحدد، انسخه من الخانة')}}
+ invOv.querySelector('#invIn').value=full;invOv.style.display='flex'}
+// 46: win snapshot card
+const snapBtn=document.createElement('button');snapBtn.className='btn sm';snapBtn.textContent='📸 لقطة الفوز';$('shareBtn').after(' ',snapBtn);
+snapBtn.onclick=()=>{renderer.render(scene,camera);const c=document.createElement('canvas');c.width=900;c.height=900;const x=c.getContext('2d');
+ x.fillStyle='#120a05';x.fillRect(0,0,900,900);const sw=cv.width,sh=cv.height,side=Math.min(sw,sh*1.0);try{x.drawImage(cv,(sw-side)/2,0,side,Math.min(sh,side),0,150,900,600)}catch(e){}
+ x.strokeStyle='#c9a15a';x.lineWidth=8;x.strokeRect(14,14,872,872);x.fillStyle='rgba(0,0,0,.55)';x.fillRect(14,14,872,150);x.fillRect(14,750,872,136);
+ x.textAlign='center';x.direction='rtl';x.fillStyle='#ffd77a';x.font='bold 58px Tahoma';x.fillText('دومينو القهوة',450,90);
+ const won=S.scores[0]>=Math.max(...S.scores.slice(0,CFG.mode==='solo'?4:2));x.fillStyle='#fff';x.font='bold 34px Tahoma';x.fillText(won?'🏆 لقطة الفوز':'☕ لقطة من القعدة',450,140);
+ x.fillStyle='#ffd77a';x.font='bold 74px Tahoma';x.fillText(S.scores.slice(0,CFG.mode==='solo'?4:2).join(' - '),450,830);x.fillStyle='#e9d9bb';x.font='28px Tahoma';x.fillText(NAMES[0]+' · '+myTitle()+' · تقييم '+PF.rating,450,872);
+ c.toBlob(async b=>{const f=new File([b],'domino-win.png',{type:'image/png'});try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'دومينو القهوة'});return}}catch(e){}const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='domino-win.png';a.click();toast('اتحفظت اللقطة')},'image/png')};
+// 50: live stats strip
+const strip=document.createElement('div');strip.style.cssText='position:fixed;right:6px;top:62px;z-index:3;background:rgba(20,10,4,.7);border:1px solid #6d4a14;border-radius:10px;padding:4px 8px;font-size:11px;line-height:1.55;pointer-events:none;text-align:right;max-width:140px';document.body.appendChild(strip);
+setInterval(()=>{const show=ST.strip&&!S.over&&!PZ.on&&!RP.on&&$('menu').style.display!=='flex'&&hotOv.style.display!=='flex';strip.style.display=show?'block':'none';if(!show)return;
+ const mine=S.hands[0].reduce((a,t)=>a+t[0]+t[1],0);const key=t=>t[0]*7+t[1];const known=new Set();S.hands[0].forEach(t=>known.add(key(t)));S.seen.forEach(t=>known.add(key(t)));
+ const left=Array(7).fill(0);allTiles().forEach(t=>{if(!known.has(key(t))){left[t[0]]++;if(t[1]!==t[0])left[t[1]]++}});
+ strip.innerHTML=`<b>نقط إيدك:</b> ${mine}<br>`+players().filter(p=>p!==0).map(p=>`${nameOf(p)}: ${S.hands[p].length}${S.passedOn[p].length?' (دق '+S.passedOn[p].length/2+')':''}`).join('<br>')+`<br>نزل: ${S.seen.length}/28<br><span style="color:#c9b08a">لسه بره: ${left.map((n,i)=>i+':'+n).join(' ')}</span>`},500);
+// menu buttons + settings
+{const row=document.createElement('div');row.style.marginTop='8px';row.innerHTML='<button class="btn sm" id="chBtn">📈 تقدمك</button> <button class="btn sm" id="lbBtn">🏆 لوحة الشرف</button> <button class="btn sm" id="stBtn">🏪 المتجر</button> <button class="btn sm" id="rpBtn">🔁 إعادة آخر جولة</button> <button class="btn sm" id="invBtn">👥 ادعو صاحبك</button>';$('ruBtn').parentNode.after(row);
+ 
+// 35: local leaderboard
+const lbP=mk('lbP','<h1>🏆 لوحة الشرف</h1><div id="lbB" style="font-size:14px;line-height:1.9"></div>');
+function openLB(){const rows=HIST.slice().sort((a,b)=>(b.a-b.b)-(a.a-a.b)||b.a-a.a).slice(0,10);
+ let h=rows.length?rows.map((x,i)=>{const md=['🥇','🥈','🥉'][i]||((i+1)+'.');return '<div style="display:flex;justify-content:space-between;gap:8px"><span>'+md+' '+(x.w?'فوز':'خسارة')+' '+x.a+' - '+x.b+'</span><span style="color:#c9b08a">'+(x.m==='team'?'زوجي':'وش لوش')+' · '+new Date(x.d).toLocaleDateString('ar-EG')+'</span></div>'}).join(''):'<div class="small">العب ماتشات عشان تظهر هنا</div>';
+ h+='<div class="small" style="margin-top:8px">تقييمك: '+PF.rating+' · '+rank()+' · لقبك: '+myTitle()+'</div>';
+ $('lbB').innerHTML=h;lbP.style.display='flex'}
+{const s=document.createElement('style');s.textContent='#chP .card,#stP .card,#lbP .card{max-height:88vh;overflow:auto}#chC{max-height:38vh}';document.head.appendChild(s)}
+$('chBtn').onclick=openChart;$('lbBtn').onclick=openLB;$('stBtn').onclick=openStore;$('rpBtn').onclick=startReplay;$('invBtn').onclick=inviteFriend}
+{const c=ruleP.querySelector('.card');const row=document.createElement('div');row.innerHTML='<h3>عداد وقت لكل دور</h3><div class="opts" id="rTmr"><button data-v="0">مقفول</button><button data-v="15">١٥ ثانية</button><button data-v="30">٣٠ ثانية</button><button data-v="60">٦٠ ثانية</button></div><h3>لاعبين اتنين على نفس الموبايل (وش لوش)</h3><div class="opts" id="rHot"><button data-v="0">مقفول</button><button data-v="1">شغال</button></div><h3>شريط الإحصائيات جنب اللعب</h3><div class="opts" id="rStrip"><button data-v="1">شغال</button><button data-v="0">مقفول</button></div>';c.insertBefore(row,c.lastElementChild);
+ $('rTmr').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;ST.timer=+v;saveST();markOn('rTmr',v)};
+ $('rHot').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;CFG.hot=+v;if(+v){CFG.mode='duel';sync()}save();markOn('rHot',v);if(+v)toast('وش لوش لاعبين اتنين: ابدأ من القائمة')};
+ $('rStrip').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;ST.strip=+v;saveST();markOn('rStrip',v)};
+ const rr=refreshRules;refreshRules=function(){rr();markOn('rTmr',ST.timer);markOn('rHot',CFG.hot?1:0);markOn('rStrip',ST.strip)}}
+{const o=openMenu;openMenu=function(){o();$('stats').innerHTML+=`<br>🪙 ${CO.n} عملة · لقبك: ${myTitle()}`}}
+$('rules').innerHTML+='<br>• مكافأة يومية وعملات من الماتشات، والمتجر فيه ثيمات ألوان. • إعادة آخر جولة بتعيد الحركات على الطاولة (للبلوك العادي).';
+
+window.__c5={st:()=>ST,tmr:()=>document.getElementById('tmrBox')};
 window.__dbg2={lines:()=>LINE_COUNT,meme:(p,k)=>meme(p,k),clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
 </script>
 </body>
