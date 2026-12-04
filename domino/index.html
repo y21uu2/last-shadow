@@ -30,7 +30,7 @@ html,body{margin:0;height:100%;background:#120a05;font-family:Tahoma,"Noto Naskh
 .lab{position:fixed;transform:translate(-50%,-50%);font-size:12px;font-weight:bold;background:rgba(20,10,4,.8);color:#ffe9b8;border:1.5px solid #8a6a30;border-radius:9px;padding:2px 8px;pointer-events:none;z-index:2;white-space:nowrap}
 .lab.turn{border-color:#ffd04a;box-shadow:0 0 12px #ffd04a;color:#fff}
 .meme{position:fixed;transform:translate(-50%,-50%);width:min(30vh,150px);z-index:4;pointer-events:none;text-align:center;color:#fff;font-weight:bold;font-size:12px;text-shadow:0 1px 3px #000}.meme video{width:100%;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid #e8c36a;box-shadow:0 4px 14px #000a;background:#222}.bub{position:fixed;transform:translate(-50%,-100%);background:#fffbe8;color:#2a1606;border:1.5px solid #8a6a30;border-radius:12px;padding:4px 10px;font-size:14px;font-weight:bold;pointer-events:none;z-index:3;max-width:46vw;text-align:center}
-#hintBtn{position:fixed;left:6px;bottom:100px;z-index:4}#knockBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:34%;z-index:5;display:none;font-size:20px;padding:12px 28px}#toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:linear-gradient(#e7bd6a,#b98530);color:#2a1606;font-weight:bold;border-radius:14px;padding:8px 16px;z-index:12;display:none;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.5)}#ach{text-align:right;font-size:12px;line-height:1.7;color:#c9b08a}#ach .on{color:#ffd77a}
+#hintBtn{position:fixed;left:6px;bottom:100px;z-index:4}#knockBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:7%;z-index:5;display:none;font-size:18px;padding:9px 22px}#toast{position:fixed;top:60px;left:50%;transform:translateX(-50%);background:linear-gradient(#e7bd6a,#b98530);color:#2a1606;font-weight:bold;border-radius:14px;padding:8px 16px;z-index:12;display:none;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.5)}#ach{text-align:right;font-size:12px;line-height:1.7;color:#c9b08a}#ach .on{color:#ffd77a}
 #enter{position:fixed;inset:0;z-index:30;background:radial-gradient(circle at 50% 40%,#5a3a1c,#120a05);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}#enter h1{color:#ffd77a;font-size:34px;margin:0}#enter .btn{font-size:22px;padding:14px 34px}#musBtn{pointer-events:auto}
 #rot{position:fixed;inset:auto 0 40% 0;text-align:center;font-size:15px;background:rgba(20,10,4,.85);padding:8px;display:none;z-index:7}
 </style>
@@ -232,7 +232,7 @@ function layout(){
 
 /* ---- hands ---- */
 const ANG={0:0,1:Math.PI/2,2:Math.PI,3:-Math.PI/2};
-const HU=p=>p===0?.62:.46;
+const HU=p=>p===0?.70:.46;
 function handWorld(p,i,n){const hu=HU(p),gap=hu*1.28,lx=(i-(n-1)/2)*gap,rr=(p===1||p===3)?5.55:3.95;
  const th=ANG[p];const x=lx*Math.cos(th)+rr*Math.sin(th),z=-lx*Math.sin(th)+rr*Math.cos(th);
  return new THREE.Vector3(x,TOPY+hu*.95+.05,z)}
@@ -246,9 +246,9 @@ function syncHands(){
  players().forEach(p=>{const n=S.hands[p].length;for(let i=0;i<n;i++){const t=S.hands[p][i],hu=HU(p);
   const m=makeTile(t[0],t[1],hu,p!==0&&!CFG.train);const pos=handWorld(p,i,n);
   m.rotation.order='YXZ';m.rotation.set(Math.PI/2-.32,ANG[p],0);m.position.copy(pos);if(p!==0&&CFG.train){m.rotation.set(0,ANG[p],0);m.position.y=TOPY+.12}
-  if(p===0){m.userData.idx=i;if(S.sel===i||S.hint===i)m.position.y+=.35;if(S.turn===0&&!S.over&&S.chain&&!mv.has(i)){m.material=m.material.map(x=>x===sideMat?sideMat:x);m.userData.dim=true;const dm=m.material.slice();dm[2]=dimMat(t);m.material=dm}humanMeshes.push(m)}
+  if(p===0){m.userData.idx=i;if(S.sel===i||S.hint===i)m.position.y+=.35;if(S.turn===0&&!S.over&&S.chain&&!mv.has(i)){m.material=m.material.map(x=>x===sideMat?sideMat:x);m.userData.dim=true;const dm=m.material.slice();dm[2]=dimMat(t);m.material=dm;m.position.y-=.06}humanMeshes.push(m)}
   handGroup.add(m)}})}
-const dimCache={};function dimMat(t){const k=t.join('');return dimCache[k]||(dimCache[k]=new THREE.MeshStandardMaterial({map:faceTex(t[0],t[1]),color:0x777777,roughness:.4}))}
+const dimCache={};function dimMat(t){const k=t.join('');return dimCache[k]||(dimCache[k]=new THREE.MeshStandardMaterial({map:faceTex(t[0],t[1]),color:0x4a4a4a,roughness:.5}))}
 const pieceMesh={};let flights=[];
 function syncBoard(){
  const L=layout();const ids=new Set(L.map(e=>e.id));
@@ -970,7 +970,7 @@ function hotSwap(){const t=S.hands[0];S.hands[0]=S.hands[2];S.hands[2]=t;HOT.sw=
 // 41/42: turn timer + "your turn" alert
 const tmr=document.createElement('div');tmr.id='tmrBox';tmr.style.cssText='position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:4;background:rgba(20,10,4,.8);border:1px solid #c9a15a;border-radius:10px;padding:2px 12px;font-size:16px;font-weight:bold;display:none;pointer-events:none';document.body.appendChild(tmr);
 let tSig='',tStart=0,tAlert=false;
-setInterval(()=>{const ovOpen=[...document.querySelectorAll('.ov')].some(e=>e.style.display==='flex');const mine=S.turn===0&&!S.over&&!RP.on&&!isHot()&&!ovOpen;
+setInterval(()=>{const ovOpen=[...document.querySelectorAll('.ov')].some(e=>e.style.display==='flex');const mine=S.turn===0&&!S.over&&!RP.on&&!isHot()&&!ovOpen&&!document.hidden;
  if(!mine){tmr.style.display='none';tSig='';return}
  const sig=S.round+'|'+S.seen.length+'|'+S.hands[0].length+'|'+S.yard.length+'|'+HOT.turnNo;if(sig!==tSig){tSig=sig;tStart=performance.now();tAlert=false}
  const el=(performance.now()-tStart)/1000;
@@ -1024,6 +1024,14 @@ $('chBtn').onclick=openChart;$('lbBtn').onclick=openLB;$('stBtn').onclick=openSt
 {const o=openMenu;openMenu=function(){o();$('stats').innerHTML+=`<br>🪙 ${CO.n} عملة · لقبك: ${myTitle()}`}}
 $('rules').innerHTML+='<br>• مكافأة يومية وعملات من الماتشات، والمتجر فيه ثيمات ألوان. • إعادة آخر جولة بتعيد الحركات على الطاولة (للبلوك العادي).';
 
+
+// 40: real auto-pause when the app goes to the background
+let PAUSE_PEND=null;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)return;
+ if(PAUSE_PEND){const f=PAUSE_PEND;PAUSE_PEND=null;toast('رجعت: اللعبة كانت واقفة');setTimeout(f,400)}});
+{const o=turnStart;turnStart=function(){if(document.hidden){PAUSE_PEND=o;return}o()}}
+{const o=aiTurn;aiTurn=function(p){if(document.hidden){PAUSE_PEND=()=>o(p);return}o(p)}}
 window.__c5={st:()=>ST,tmr:()=>document.getElementById('tmrBox')};
 window.__dbg2={lines:()=>LINE_COUNT,meme:(p,k)=>meme(p,k),clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
 </script>
