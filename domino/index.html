@@ -363,13 +363,20 @@ function seatCenter(p){return handWorld(p,0,1)}
 const MKEY={'أنت':'player','عم سيد':'sayed','الأستاذ حسام':'hossam','حودة':'hoda','العمدة':'omda','الكابتن':'captain','الدكتور':'doctor'};
 let memeBusy=0;const memeMiss={};
 function meme(p,kind){const now=performance.now();if(now<memeBusy)return;const key=MKEY[p===0?'أنت':nameOf(p)];if(!key)return;const base='assets/'+key+'_'+kind;if(memeMiss[base])return;
- const box=document.createElement('div');box.className='meme';box.style.left=p===1?'14%':p===3?'86%':'50%';box.style.top=p===0?'62%':'30%';
+ const box=document.createElement('div');box.className='meme';box.style.left=p===1?'86%':p===3?'14%':'50%';box.style.top=p===0?'62%':'30%';box.style.visibility='hidden';
  const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=base+'.mp4';
  const cap=document.createElement('div');cap.textContent=nameOf(p);box.append(v,cap);
- const done=()=>{box.remove();memeBusy=0};
+ let shown=false,dead=false;
+ const done=()=>{if(dead)return;dead=true;box.remove();memeBusy=0};
+ const darkFrame=()=>{try{const c=document.createElement('canvas');c.width=8;c.height=8;const x=c.getContext('2d');x.drawImage(v,0,0,8,8);
+  const d=x.getImageData(0,0,8,8).data;let s=0;for(let i=0;i<d.length;i+=4)s+=(d[i]+d[i+1]+d[i+2])/3;return s/64<8}catch(e){return false}};
+ const reveal=()=>{if(shown||dead)return;shown=true;box.style.visibility='visible';
+  v.play().then(()=>{try{const a=new Audio(base+'.mp3');a.volume=.8;a.onerror=()=>{const b=new Audio('assets/'+key+'_laugh.mp3');b.volume=.8;b.play().catch(()=>{})};a.play().catch(()=>{})}catch(e){}}).catch(done)};
+ document.body.appendChild(box);memeBusy=now+3800;
  v.onerror=()=>{memeMiss[base]=1;done()};v.onended=done;
- document.body.appendChild(box);memeBusy=now+3200;
- v.play().then(()=>{try{const a=new Audio(base+'.mp3');a.volume=.8;a.onerror=()=>{const b=new Audio('assets/'+key+'_laugh.mp3');b.volume=.8;b.play().catch(()=>{})};a.play().catch(()=>{})}catch(e){}}).catch(done);setTimeout(done,3600)}
+ v.onloadeddata=()=>{if(darkFrame()){memeMiss[base]=1;done();return}reveal()};
+ setTimeout(()=>{if(!shown&&!dead)done()},1700);
+ setTimeout(done,4200)}
 /* ---------- game logic ---------- */
 function allTiles(){const a=[];for(let i=0;i<=6;i++)for(let j=i;j<=6;j++)a.push([i,j]);return a}
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -1036,4 +1043,4 @@ window.__c5={st:()=>ST,tmr:()=>document.getElementById('tmrBox')};
 window.__dbg2={lines:()=>LINE_COUNT,meme:(p,k)=>meme(p,k),clap:()=>clap(),play:(p,i,sd)=>play(p,i,sd),legal:p=>legalMoves(p)};
 </script>
 </body>
-</html>
+  </html>
