@@ -53,7 +53,7 @@ canvas{z-index:0}#ui{z-index:1;background:transparent!important;padding:0 12px}
 .scr>*:not(.nav){animation:scrin .38s cubic-bezier(.2,.8,.25,1) both}@media (prefers-reduced-motion:reduce){.scr>*{animation:none!important}.cta,.logo{animation:none!important}}@keyframes navin{from{opacity:0}to{opacity:1}}
 @keyframes scrin{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
 .card{background:linear-gradient(160deg,rgba(18,52,35,.86),rgba(8,26,18,.9));border:1px solid rgba(90,220,150,.28);border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
-h1{font-size:28px;margin:6px 0 10px;color:#ffd84a;text-shadow:0 2px 8px #000;display:flex;align-items:center;gap:10px}
+h1{font-size:clamp(19px,6vw,28px);line-height:1.25;margin:6px 0 10px;color:#ffd84a;text-shadow:0 2px 8px #000;display:flex;align-items:center;gap:10px}
 h2{font-size:20px;color:#7ff0a8;margin:2px 0 8px}
 button,.btn{font-size:18px;padding:15px 18px;border-radius:16px;min-height:54px;background:linear-gradient(180deg,#2fc26d,#168448);box-shadow:0 4px 0 #0c5a2f,0 8px 14px rgba(0,0,0,.4);transition:transform .08s}
 button:active{transform:translateY(3px);box-shadow:0 1px 0 #0c5a2f}
@@ -87,7 +87,7 @@ table{font-size:15px}td,th{padding:8px 3px}tr.me td{background:rgba(47,194,109,.
 @keyframes pulse{50%{transform:scale(1.05)}}
 .sub{font-size:15px;color:#cfe;background:rgba(0,0,0,.45);border-radius:30px;padding:6px 16px;display:inline-flex;align-items:center;gap:8px}
 .wbtn{position:fixed}
-</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b2a14"><meta name="mobile-web-app-capable" content="yes"></head><body>
+@media(max-width:400px){.stage .nm{font-size:20px}.card .row.sp{padding:3px 0}}.em{display:inline-flex;vertical-align:-.15em;font-style:normal}.em svg{display:block}.stage .nm{background:linear-gradient(270deg,#0b2a14cc,#0b2a1400);border-radius:14px;padding:8px 10px}.notch{display:none}</style><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b2a14"><meta name="mobile-web-app-capable" content="yes"></head><body>
 <div id="ui"></div><canvas id="cv"></canvas>
 <script>
 
@@ -1359,7 +1359,7 @@ const _tableUI=tableUI;tableUI=function(){NAVA='table';BG.scene='high';_tableUI(
 const _careerUI=careerUI;
 careerUI=function(){NAVA='career';BG.scene='back';
  showN(`${head1('chart','مسيرتك')}<div class="card stat"><div><b>${C.apps}</b>مباريات</div><div><b>${C.goals}</b>أهداف</div><div><b>${C.assists}</b>صناعة</div><div><b>${C.apps?(C.rsum/C.apps).toFixed(1):'-'}</b>متوسط التقييم</div><div><b>${C.caps}</b>مع المنتخب</div><div><b>${C.natGoals}</b>أهداف دولية</div><div><b>${C.yc}</b>إنذارات</div><div><b>${C.rc}</b>طرد</div><div><b>${C.trophies.length}</b>بطولات</div></div>
- <div class="card"><div class="att"><span style="width:90px">الجماهير</span><div class="bar"><i style="width:${C.rel.fans}%"></i></div><b>${Math.round(C.rel.fans)}</b></div><div class="row sp"><span>المتابعين</span><b style="color:#ffd84a">${money(C.followers)}</b></div><div class="row sp"><span>الشهرة</span><b style="color:#ffd84a">${C.rep}</b></div></div>
+ <div class="card"><div class="att"><span style="width:90px">الجماهير</span><div class="bar"><i style="width:${C.rel.fans}%"></i></div><b>${Math.round(C.rel.fans)}</b></div><div class="row sp" style="white-space:nowrap;gap:8px"><span>المتابعين</span><b style="color:#ffd84a;direction:ltr">${money(C.followers)}</b></div><div class="row sp" style="white-space:nowrap;gap:8px"><span>الشهرة</span><b style="color:#ffd84a">${C.rep}</b></div></div>
  <div class="card"><h2>البطولات</h2>${C.trophies.length?C.trophies.map(x=>`<div class="pill" style="margin:3px;display:inline-flex;gap:6px">${ico('trophy',18)} ${x}</div>`).join(''):'<small>لا شيء بعد، كمّل.</small>'}</div>
  <div class="card"><h2>المواسم</h2>${C.hist.map(h=>`<div class="news">${h}</div>`).join('')||'—'}</div>`)};
 shopUI=function(){NAVA='hub';BG.scene='low';const IM=['shoe','dumb','coach','car','home','gift'];
@@ -1383,6 +1383,34 @@ function splashGo(){sfx('start');const s=load();$('#mbt').innerHTML=`<div class=
  ${s?`<button class="gold" style="width:86%;font-size:22px" onclick="C=load();enterGame()">${ico('play',26)} كمّل المشوار</button><br>`:''}
  <button class="${s?'alt':'gold'}" style="width:86%;font-size:22px" onclick="createUI()">${ico('star',26)} مهنة جديدة</button><br>
  <button class="alt" style="width:86%" onclick="backupsUI()">${ico('doc',24)} النسخ الاحتياطية</button>`}
+
+// v3.3: emoji -> SVG icons everywhere in the UI
+Object.assign(IC,{
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+xx:'<path d="M6 6l12 12M18 6L6 18"/>',
+warn:'<path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/>',
+cam:'<rect x="3" y="7" width="18" height="13" rx="3"/><circle cx="12" cy="13.5" r="3.5"/><path d="M9 7l1.5-3h3L15 7"/>',
+chat:'<path d="M4 5h16v11H9l-5 4z"/>',
+plus:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/>',
+flame:'<path d="M12 3c1 4 5 5 5 10a5 5 0 01-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',
+bank:'<path d="M3 9l9-5 9 5H3zM5 11v7M10 11v7M14 11v7M19 11v7M3 20h18"/>',
+cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+bed:'<path d="M3 18V8M3 14h18v4M21 14v-3a3 3 0 00-3-3h-7v6"/>',
+coffee:'<path d="M5 8h11v6a4 4 0 01-4 4H9a4 4 0 01-4-4zM16 9h2a2 2 0 010 4h-2M8 3v2M12 3v2"/>',
+tv:'<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/>',
+mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
+bolt:'<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+money:'<circle cx="12" cy="12" r="8"/><path d="M12 7v10M9.5 9.5c0-1.5 5-1.5 5 0s-5 1.5-5 3 5 1.5 5 0"/>',
+face:'<circle cx="12" cy="12" r="8"/><path d="M9 10h.01M15 10h.01M8.5 14.5c2 2 5 2 7 0"/>',
+door:'<path d="M6 21V4h10v17M4 21h16M13 12h.01"/>',
+arrow:'<path d="M12 5v14M6 13l6 6 6-6"/>',
+pin:'<path d="M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>'});
+const EMO={'🏆':'trophy','⚽':'ball','✅':'check','❌':'xx','🏋':'dumb','📰':'news','📈':'chart','🔥':'flame','⚠':'warn','🚨':'warn','📱':'phone','📅':'cal','🎯':'target','📝':'doc','⚙':'gear','🎩':'coach','📷':'cam','📸':'cam','💾':'doc','📞':'phone','🤕':'plus','💉':'plus','📊':'bars','🛍':'bag','💼':'bag','🤝':'users','👥':'users','👤':'users','🧑':'users','👨':'users','👩':'users','👦':'users','🙌':'users','🙏':'users','💬':'chat','💭':'chat','🌍':'globe','🌀':'swap','🏁':'flag','🥅':'target','👟':'shoe','👕':'shoe','⭐':'star','🥇':'star','🎉':'star','🏫':'home','🏟':'home','🏠':'home','🏦':'bank','🏕':'home','🌙':'moon','👌':'check','🔁':'swap','🕹':'play','🔘':'target','🎤':'mic','🛌':'bed','🛏':'bed','🍳':'coffee','☕':'coffee','🥤':'coffee','📺':'tv','💰':'money','⚡':'bolt','☰':'bars','📶':'bars','🔋':'bolt','🎥':'cam','📤':'arrow','📥':'arrow','😴':'moon','🚪':'door','🧑‍💼':'bag','🤝':'users'};
+const EMRE=/(?:🧑‍💼|[\u2600-\u27BF\u2B50\u2630\u{1F300}-\u{1FAFF}])\uFE0F?/gu;
+function emSvg(e){const k=e.replace('\uFE0F','');if(k=='🟥'||k=='🟨')return `<i class="em"><svg viewBox="0 0 24 24" width="1em" height="1em"><rect x="6" y="3" width="12" height="18" rx="2" fill="${k=='🟥'?'#e53935':'#fdd835'}"/></svg></i>`;const n=EMO[k]||EMO[k.slice(0,2)]||'star';return `<i class="em">${ico(n,'1.1em')}</i>`}
+function emFix(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const L=[];let n;while(n=w.nextNode()){if(EMRE.test(n.nodeValue))L.push(n);EMRE.lastIndex=0}
+ L.forEach(t=>{if(t.parentNode&&/^(SCRIPT|STYLE|TEXTAREA|OPTION)$/.test(t.parentNode.nodeName))return;const sp=document.createElement('span');sp.style.display='contents';sp.innerHTML=t.nodeValue.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(EMRE,emSvg);t.parentNode.replaceChild(sp,t)})}
+{let busy=0;const mo=new MutationObserver(()=>{if(busy)return;busy=1;try{emFix(ui)}finally{busy=0}});mo.observe(ui,{childList:true,subtree:true})}
 
 menu();
 </script></body></html>
